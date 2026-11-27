@@ -10,9 +10,8 @@ import flet as ft
 import catalog
 import greeting
 import storage
-import ui
 import update
-from config import BG, DEBUG_BACK, KIDS_URL, TEACHER_WHATSAPP, YEARS
+from config import BG, DEBUG_BACK, TEACHER_WHATSAPP, YEARS
 
 
 def spawn(page, fn):
@@ -33,8 +32,7 @@ class App:
         self.catalog = catalog.DEFAULT_CATALOG
         self.source = "default"
         self.error = ""
-        stored_year = storage.get("year")
-        self.year = stored_year if isinstance(stored_year, str) else ""
+        self.year = storage.get("year")
         self.last_open = storage.get("last_open")  # آخر يوم فُتح فيه التطبيق قبل هذه الجلسة
         storage.put("last_open", datetime.date.today().isoformat())
         self._back = None  # ما يفعله زر الرجوع في الهاتف للشاشة الحالية (None = الخروج من التطبيق)
@@ -49,10 +47,6 @@ class App:
         self.update = None          # معلومات الإصدار الأحدث إن وُجد (يملؤه _check_update)
         self.current = None         # اسم الشاشة الحالية إن لزم (مثل "notifications")
         self._last_refresh = time.time()
-        self._kids = None            # بطاقة الأطفال الظاهرة الآن (هي وحدها تُحرَّك)
-        self._kids_pending = None    # بطاقة بُنيت للشاشة القادمة ولم تُعرض بعد
-        self._tick_n = 0
-        self._ticker_started = False
         threading.Thread(target=self._load_catalog, daemon=True).start()
         threading.Thread(target=self._check_update, daemon=True).start()
 
@@ -94,45 +88,6 @@ class App:
         self.open_url(info["apk_url"])
         self._toast("يُنزَّل التحديث الآن. عند انتهائه افتح الملف واضغط «تحديث».")
 
-    # ---------- شريط الأسفل وبطاقة الأطفال المتحركة ----------
-    def bottom_bar(self):
-        """الشريط السفلي: الرئيسية + بطاقة «أقل من 5 سنوات» المتحركة + اسأل المعلم."""
-        card = ui.KidsCard(on_tap=self.kids_tap, updater=lambda: self.page.update())
-        self._kids_pending = card
-        return ui.bottom_bar(self.go_year, self.ask_teacher, middle=card.control)
-
-    def kids_tap(self, card):
-        spawn(self.page, card.pop)  # قفزة اللمس في خيط حتى لا تجمّد الواجهة
-        if KIDS_URL:
-            self.open_url(KIDS_URL)
-        else:
-            self.go_kids()
-
-    def go_kids(self, e=None):
-        from screens import kids
-
-        kids.show(self)
-
-    def _tick_once(self):
-        card = self._kids
-        if card is None:
-            return
-        self._tick_n += 1
-        try:
-            card.tick(self._tick_n)
-        except Exception as ex:  # noqa: BLE001  (الحركة تجميلية: لا تُسقط التطبيق)
-            print("[kids] تعذّرت الحركة:", type(ex).__name__, ex)
-
-    def _tick_loop(self):
-        while True:
-            time.sleep(1.2)
-            self._tick_once()
-
-    def _start_ticker(self):
-        if not self._ticker_started:
-            self._ticker_started = True
-            spawn(self.page, self._tick_loop)
-
     def _fill_root(self, screen):
         try:
             self.page.clean()
@@ -155,22 +110,18 @@ class App:
     def _make_view(self, screen):
         self._n += 1
         route = "/v%d" % self._n
-        try:
-            return ft.View(route=route, controls=[screen], padding=0, bgcolor=BG)
-        except TypeError:
+        for kw in ({"padding": 0, "bgcolor": BG}, {"padding": 0}, {}):
             try:
-                return ft.View(route=route, controls=[screen], padding=0)
+                return ft.View(route=route, controls=[screen], **kw)
             except TypeError:
-                return ft.View(route=route, controls=[screen])
+                continue
+        raise TypeError("ft.View لا يقبل المعاملات المستعملة")
 
     def show(self, screen, back=None):
         """يعرض شاشة. back: دالة بلا معاملات يستدعيها زر الرجوع في الهاتف.
         بدون back تكون الشاشة جذرًا فيخرج منها زر الرجوع من التطبيق كالمعتاد."""
         self._back = back
         self.current = None
-        # البطاقة التي بُنيت مع هذه الشاشة تصير هي المتحركة (أو None إن لم يكن فيها شريط أطفال)
-        self._kids, self._kids_pending = self._kids_pending, None
-        self._start_ticker()
         views = getattr(self.page, "views", None)
         try:
             if views is None or len(views) < 1:
@@ -187,8 +138,7 @@ class App:
             err = "%s: %s" % (type(ex).__name__, ex)
             print("[nav] تعذّر استعمال مكدّس الشاشات:", err)
             try:
-                if views is not None:
-                    del views[1:]
+                del views[1:]
             except Exception:
                 pass
             self._fill_root(screen)  # السلوك القديم: يعمل التطبيق لكن زر الرجوع يخرج منه
@@ -238,8 +188,7 @@ class App:
     def ask_teacher(self, e=None):
         if not TEACHER_WHATSAPP:
             return
-        year_name = YEARS.get(self.year, "") if isinstance(self.year, str) else ""
-        msg = "السلام عليكم أستاذ، أحتاج مساعدة (%s)" % year_name
+        msg = "السلام عليكم أستاذ، أحتاج مساعدة (%s)" % YEARS.get(self.year, "")
         self.open_url("https://wa.me/%s?text=%s" % (TEACHER_WHATSAPP, urllib.parse.quote(msg)))
 
     # ---------- الإشعارات ----------
@@ -369,3 +318,18 @@ class App:
         from screens import subject_page
 
         subject_page.show(self, subject_id)
+
+    def go_kids(self, e=None):
+        from screens import kids
+
+        kids.show(self)
+
+    def bottom_bar(self):
+        from ui import KidsCard, bottom_bar as _bar
+
+        def _on_kids_tap(card):
+            spawn(self.page, card.pop)
+            self.go_kids()
+
+        kids_widget = KidsCard(on_tap=_on_kids_tap, updater=self.page.update).control
+        return _bar(self.go_year, self.ask_teacher, middle=kids_widget)
