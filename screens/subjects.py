@@ -8,12 +8,12 @@ from ui import bottom_bar, ribbon, screen, spacer, subject_card, teacher_note, t
 
 
 def show(app):
-    cards = [
+    cards: list[ft.Control] = [
         subject_card(
             name,
             SUBJECT_COLORS.get(sid, BLUE),
-            on_click=lambda e, sid=sid: app.go_subject(sid),
-            tilt=(-0.4, 0.4, -0.3, 0.3)[i % 4],
+            on_click=lambda _e, sid=sid: app.go_subject(sid),
+            tilt=(-1, 1, 0, 0)[i % 4],
         )
         for i, (sid, name) in enumerate(subjects_for(app.year))
     ]
@@ -27,26 +27,27 @@ def show(app):
         after.append("شعبة " + track)
     size = 40 if len(head) <= 16 else (32 if len(head) <= 22 else 26)
 
-    debug = [spacer(8), txt(catalog.status_text(), 11, False, MUTED)] if DEBUG else []
+    debug: list[ft.Control] = [spacer(8), txt(catalog.status_text(), 11, False, MUTED)] if DEBUG else []
+    body_controls: list[ft.Control] = [
+        topbar(app),
+        spacer(12),
+        title_block(
+            head,
+            [greeting.arabic_date()],
+            size=size,
+            after=after,
+            on_long_press=lambda _e: app.go_cover(edit=True),
+        ),
+        spacer(28),
+        ft.Column(cards, spacing=28),
+        spacer(28),
+        teacher_note(app, app.ask_teacher),
+        spacer(14),
+        spacer(6),
+        *debug,
+    ]
     body = ft.Column(
-        [
-            topbar(app),
-            spacer(12),
-            title_block(
-                head,
-                [greeting.arabic_date()],
-                size=size,
-                after=after,
-                on_long_press=lambda e: app.go_cover(edit=True),
-            ),
-            spacer(28),
-            ft.Column(cards, spacing=28),
-            spacer(28),
-            teacher_note(app, app.ask_teacher),
-            spacer(14),
-            spacer(6),
-            *debug,
-        ],
+        body_controls,
         scroll=ft.ScrollMode.AUTO,
         spacing=0,
     )

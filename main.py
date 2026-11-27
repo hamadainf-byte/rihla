@@ -48,4 +48,6 @@ if __name__ == "__main__":
     if hasattr(ft, "run"):
         ft.run(main, assets_dir="assets")
     else:
-        ft.app(target=main, assets_dir="assets")
+        app_launcher = getattr(ft, "app", None)
+        if callable(app_launcher):
+            app_launcher(target=main, assets_dir="assets")

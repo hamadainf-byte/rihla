@@ -33,7 +33,8 @@ class App:
         self.catalog = catalog.DEFAULT_CATALOG
         self.source = "default"
         self.error = ""
-        self.year = storage.get("year")
+        stored_year = storage.get("year")
+        self.year = stored_year if isinstance(stored_year, str) else ""
         self.last_open = storage.get("last_open")  # آخر يوم فُتح فيه التطبيق قبل هذه الجلسة
         storage.put("last_open", datetime.date.today().isoformat())
         self._back = None  # ما يفعله زر الرجوع في الهاتف للشاشة الحالية (None = الخروج من التطبيق)
@@ -154,12 +155,13 @@ class App:
     def _make_view(self, screen):
         self._n += 1
         route = "/v%d" % self._n
-        for kw in ({"padding": 0, "bgcolor": BG}, {"padding": 0}, {}):
+        try:
+            return ft.View(route=route, controls=[screen], padding=0, bgcolor=BG)
+        except TypeError:
             try:
-                return ft.View(route=route, controls=[screen], **kw)
+                return ft.View(route=route, controls=[screen], padding=0)
             except TypeError:
-                continue
-        raise TypeError("ft.View لا يقبل المعاملات المستعملة")
+                return ft.View(route=route, controls=[screen])
 
     def show(self, screen, back=None):
         """يعرض شاشة. back: دالة بلا معاملات يستدعيها زر الرجوع في الهاتف.
@@ -185,7 +187,8 @@ class App:
             err = "%s: %s" % (type(ex).__name__, ex)
             print("[nav] تعذّر استعمال مكدّس الشاشات:", err)
             try:
-                del views[1:]
+                if views is not None:
+                    del views[1:]
             except Exception:
                 pass
             self._fill_root(screen)  # السلوك القديم: يعمل التطبيق لكن زر الرجوع يخرج منه
@@ -235,7 +238,8 @@ class App:
     def ask_teacher(self, e=None):
         if not TEACHER_WHATSAPP:
             return
-        msg = "السلام عليكم أستاذ، أحتاج مساعدة (%s)" % YEARS.get(self.year, "")
+        year_name = YEARS.get(self.year, "") if isinstance(self.year, str) else ""
+        msg = "السلام عليكم أستاذ، أحتاج مساعدة (%s)" % year_name
         self.open_url("https://wa.me/%s?text=%s" % (TEACHER_WHATSAPP, urllib.parse.quote(msg)))
 
     # ---------- الإشعارات ----------
