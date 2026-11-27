@@ -257,7 +257,7 @@ def _service(app, attr, factory):
     return svc
 
 
-# ---------- عارض مشترك للصور مع زرَّي الطباعة والتنزيل ----------
+# ---------- عارض مشترك للصور مع زرَّي الطباعة والتنزيل ----------
 def _open_photo_viewer(app, photo, on_back_gallery):
     """يعرض الصورة المختارة مع زرّي الطباعة والتنزيل في الأعلى."""
     state = {"data": None, "closed": False}
@@ -1065,4 +1065,4 @@ def show(app):
     app.show(
         screen(body, app.bottom_bar(), ribbon_control=ribbon(app, app.go_year), ribbon_left=True),
         back=_back,
-    ) 
+    )
