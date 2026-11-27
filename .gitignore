@@ -1,0 +1,14 @@
+# مخلفات البناء
+build/
+.flet/
+__pycache__/
+*.pyc
+# بيئات افتراضية
+venv/
+venv_new/
+.venv/
+# سجلات وملفات مؤقتة
+build_log*.txt
+*.log
+.vscode/
+.idea/

@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "subjects": [
+    {
+      "id": "math",
+      "name": "رياضيات",
+      "enabled": true,
+      "years": {
+        "m4": {
+          "lessons": [
+            {"title": "[عنوان الدرس 1]", "video": "https://www.youtube.com/watch?v=VIDEO_ID"},
+            {"title": "[عنوان الدرس 2]", "video": ""}
+          ],
+          "summaries": [
+            {"title": "[ملخص الدرس 1]", "url": "https://USERNAME.github.io/REPO/pdf/m4/math/summary1.pdf"}
+          ],
+          "exams": [
+            {
+              "title": "[فرض الفصل الأول]",
+              "type": "فرض",
+              "term": "الفصل الأول",
+              "url": "https://USERNAME.github.io/REPO/pdf/m4/math/exam1.pdf"
+            }
+          ]
+        },
+        "s3": {
+          "lessons": [],
+          "summaries": [],
+          "exams": [
+            {
+              "title": "بكالوريا 2017 - رياضيات",
+              "type": "بكالوريا",
+              "term": "2017",
+              "url": "https://USERNAME.github.io/REPO/pdf/s3/math/bac2017.pdf"
+            }
+          ]
+        }
+      }
+    },
+    {"id": "physics", "name": "فيزياء", "enabled": true},
+    {"id": "arabic", "name": "عربية", "enabled": true},
+    {"id": "english", "name": "إنجليزية", "enabled": true}
+  ]
+}

@@ -1,0 +1,148 @@
+name: Build APK
+
+on:
+  workflow_dispatch:          # زر «Run workflow» اليدوي
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]   # تعديل ملفات README لا يطلق بناءً
+
+concurrency:                  # دفعتان متتاليتان: نلغي الأقدم ونبني الأحدث فقط
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: تحميل الكود
+        uses: actions/checkout@v4
+
+      - name: تثبيت بايثون
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # ---- فحوص سريعة (ثوانٍ): تفشل مبكرًا بدل أن تضيّع نصف ساعة بناء ----
+      - name: فحص ما قبل البناء (الهيكل والأصول والاستيراد والإصدار)
+        run: python .github/scripts/preflight.py
+
+      - name: اختبار الدخان (تشغيل كل الشاشات)
+        run: python .github/scripts/smoke_test.py
+
+      # ---- البناء ----
+      - name: تثبيت Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: تثبيت Flet
+        run: pip install -r requirements.txt
+
+      - name: بناء الـ APK
+        # «yes |» يجيب تلقائيًا على سؤال تثبيت Flutter (لا يوجد من يكتب y على الخادم)
+        run: |
+          yes | flet build apk --product "IQRA" --org "com.zineb" --project "rihla-taallum" --split-per-abi -v
+
+      - name: أحجام الملفات الناتجة
+        run: ls -lh build/apk
+
+      - name: حفظ الـ APK (للتحميل اليدوي من Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: iqra-apk
+          path: build/apk/*.apk
+          if-no-files-found: error
+
+      # ---- نشر التحديث للمستخدمين (اختياري: يعمل فقط إن وُجد السر RELEASE_TOKEN) ----
+      - name: تجهيز ملفات الإصدار (أسماء ثابتة + version.json)
+        run: |
+          mkdir -p release
+          for f in build/apk/*.apk; do
+            case "$f" in
+              *arm64-v8a*)   abi=arm64-v8a ;;
+              *armeabi-v7a*) abi=armeabi-v7a ;;
+              *x86_64*)      abi=x86_64 ;;
+              *) echo "تجاهل $f"; continue ;;
+            esac
+            cp "$f" "release/rihla-taallum-$abi.apk"
+          done
+          python - <<'PY'
+          import json, pathlib, sys
+          sys.path.insert(0, ".")
+          import config
+          notes = pathlib.Path("release_notes.txt").read_text(encoding="utf-8").strip()
+          pathlib.Path("release/version.json").write_text(
+              json.dumps({"version": config.APP_VERSION, "notes": notes}, ensure_ascii=False, indent=2),
+              encoding="utf-8")
+          print("version.json:", config.APP_VERSION)
+          PY
+          ls -lh release
+
+      - name: نشر الإصدار في مستودع rihla-data
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "لا يوجد السر RELEASE_TOKEN: تخطّي النشر (الملفات متاحة في Artifacts فقط)"
+            exit 0
+          fi
+          REPO="hamadainf-byte/rihla-data"
+          VERSION=$(python -c "import config; print(config.APP_VERSION)")
+          TAG="v$VERSION"
+          NOTES=$(python -c "import json; print(json.load(open('release/version.json', encoding='utf-8'))['notes'])")
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" release/* --repo "$REPO" --clobber
+          else
+            gh release create "$TAG" release/* --repo "$REPO" --title "IQRA $VERSION" --notes "$NOTES" --latest
+          fi
+          gh release edit "$TAG" --repo "$REPO" --latest
+          echo "تم النشر: https://github.com/$REPO/releases/tag/$TAG"
+
+      # ---- ينشر version.json على GitHub Pages (مصدر فحص التحديث الأوثق للهاتف) ----
+      - name: نشر version.json على GitHub Pages
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "لا يوجد السر RELEASE_TOKEN: تخطّي النشر"
+            exit 0
+          fi
+          REPO="hamadainf-byte/rihla-data"
+          REMOTE="${PAGES_REMOTE:-https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git}"
+          VERSION=$(python -c "import config; print(config.APP_VERSION)")
+          python - <<'PY'
+          import json, pathlib, sys
+          sys.path.insert(0, ".")
+          import config
+          base = "https://github.com/hamadainf-byte/rihla-data/releases/download/v%s/rihla-taallum-%s.apk"
+          notes = pathlib.Path("release_notes.txt").read_text(encoding="utf-8").strip()
+          data = {"version": config.APP_VERSION, "notes": notes,
+                  "apk": {a: base % (config.APP_VERSION, a) for a in ("arm64-v8a", "armeabi-v7a", "x86_64")}}
+          pathlib.Path("version_pages.json").write_text(
+              json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
+          publish() {
+            rm -rf pages && git clone --depth 1 "$REMOTE" pages || return 1
+            cp version_pages.json pages/version.json
+            cd pages
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add version.json
+            if git diff --cached --quiet; then
+              echo "version.json لم يتغير"
+              return 0
+            fi
+            git commit -q -m "version $VERSION" && git push
+          }
+          # إن دفع أحدٌ إلى rihla-data أثناء الخطوة يُرفض دفعنا: نعيد الاستنساخ ونحاول ثانية
+          ok=""
+          for i in 1 2 3; do
+            if ( publish ); then ok=1; break; fi
+            echo "فشلت المحاولة $i: إعادة الاستنساخ والمحاولة من جديد"
+            sleep 3
+          done
+          [ -n "$ok" ] || { echo "تعذّر نشر version.json بعد 3 محاولات"; exit 1; }
+          echo "تم نشر https://hamadainf-byte.github.io/rihla-data/version.json (الإصدار $VERSION)"

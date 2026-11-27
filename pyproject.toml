@@ -1,0 +1,20 @@
+[project]
+name = "rihla-taallum"
+version = "0.7.3"
+description = "رحلة التعلّم"
+requires-python = ">=3.10"
+dependencies = ["flet>=1.0", "flet-audio", "flet-printing==0.3.0"]
+
+[tool.flet]
+org = "com.zineb"
+product = "IQRA"
+company = "Rihla"
+copyright = "Copyright (C) 2026 Hamada"
+
+[tool.flet.app]
+exclude = ["catalog.sample.json", "README.md"]
+
+# شاشة التحميل الأصلية قبل بدء التطبيق: لون سادة يطابق خلفية شاشة البداية (بلا شعار)
+[tool.flet.splash]
+color = "#06185A"
+dark_color = "#06185A"
