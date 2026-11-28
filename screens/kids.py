@@ -887,14 +887,9 @@ def _open_puzzle_board(app, photo):
     async def prepare_puzzle_image():
         try:
             raw = await asyncio.to_thread(_load_image_bytes, photo["src"])
-            if raw.startswith(b"\xff\xd8"):
-                mime = "image/jpeg"
-            elif raw.startswith(b"\x89PNG"):
-                mime = "image/png"
-            else:
-                mime = "image/jpeg"
-            b64 = base64.b64encode(raw).decode("ascii")
-            state["img_src"] = "data:%s;base64,%s" % (mime, b64)
+            if not raw:
+                raise ValueError("ملف الصورة فارغ")
+            state["img_src"] = photo["src"]
             state["loading"] = False
             state["error"] = False
         except Exception as ex:  # noqa: BLE001
