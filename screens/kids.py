@@ -8,7 +8,10 @@ import urllib.request
 import zlib
 
 import flet as ft
-import flet.canvas as cv
+try:
+    import flet.canvas as cv
+except ModuleNotFoundError:
+    cv = getattr(ft, "canvas", None)
 
 from config import BG, BLUE, INK, LINE, MUTED, RED_TEXT
 from ui import border, center, header, icon, make, ribbon, screen, spacer, txt, underline
