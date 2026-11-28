@@ -45,16 +45,10 @@ LETTERS_PHOTOS = [
     {"title": "ورقة عمل الرقم 2", "src": "kids/letters_photos/horof3.jpg", "file": "horof3.jpg"},
 ]
 
-# صور افتراضية عبر روابط Wikimedia Commons المعتمدة لقسم Puzzle
 PUZZLE_PHOTOS = [
-    {
-        "title": "قطة لطيفة",
-        "src": "https://commons.wikimedia.org/wiki/Special:FilePath/Cat03.jpg?width=800",
-    },
-    {
-        "title": "فراولة حمراء",
-        "src": "https://commons.wikimedia.org/wiki/Special:FilePath/PerfectStrawberry.jpg?width=800",
-    },
+    {"title": "الرقم 1", "src": "kids/puzzle_photos/un.jpg"},
+    {"title": "الرقم 2", "src": "kids/puzzle_photos/deux.jpg"},
+    {"title": "الرقم 3", "src": "kids/puzzle_photos/troixs.jpg"},
 ]
 
 _BYTES_CACHE = {}
