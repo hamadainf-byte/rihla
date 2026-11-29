@@ -438,7 +438,7 @@ class KidsCard:
                 sleep(wait)
 
 
-def bottom_bar(on_home, on_ask, middle=None, on_middle=None):
+def bottom_bar(on_home, on_ask, middle=None, on_middle=None, ask_left_shift=28):
     """الأيقونات السفلية متقاربة في المنتصف دون شريط أو خلفية أو خط فاصل."""
 
     def item(leading, label, cb):
@@ -466,6 +466,8 @@ def bottom_bar(on_home, on_ask, middle=None, on_middle=None):
             )
         else:
             cells.append(item(middle, KIDS_LABEL, on_middle))
+    if ask_left_shift:
+        cells.append(ft.Container(width=ask_left_shift))
     cells.append(item(_teacher_icon(), "اسأل المعلم", on_ask))
 
     return ft.Column(
