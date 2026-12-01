@@ -1,3 +1,4 @@
 flet>=1.0
 flet-audio
 flet-printing==0.3.0
+flet-onesignal
