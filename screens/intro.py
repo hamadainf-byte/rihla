@@ -16,7 +16,7 @@ import storage
 from app import spawn
 
 # للاختبار: True يعرض المشهد الكامل في كل مرة. اجعلها False قبل إصدار التطبيق.
-ALWAYS_FULL = True
+ALWAYS_FULL = False 
 MAX_WAIT = 12  # أقصى انتظار لجاهزية التطبيق بعد انتهاء الحركة (ثوانٍ)
 
 DEEP, ROYAL = "#06185A", "#0B2A8F"
