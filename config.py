@@ -1,8 +1,8 @@
 """إعدادات المشروع: عدّل هذه القيم فقط."""
 import os
 
-APP_NAME = "رحلة التعلّم"
-APP_VERSION = "0.7.3"   # ارفعه عند كل إصدار جديد (ويجب أن يطابق version في pyproject.toml)
+APP_NAME = "LearniO"
+APP_VERSION = "0.7.7"   # ارفعه عند كل إصدار جديد (ويجب أن يطابق version في pyproject.toml)
 
 # ---------- تحديث التطبيق ----------
 # الإصدارات تُنشر آليًا في مستودع rihla-data العام (Releases) عند كل بناء ناجح.
@@ -24,7 +24,7 @@ PDF_MAX_MB = 40
 CATALOG_URL = "https://hamadainf-byte.github.io/rihla-data/catalog.json"
 
 # يعرض سطرًا صغيرًا في شاشة المواد يبيّن مصدر المحتوى (اجعله False بعد أن تتأكد)
-SHOW_SOURCE = True
+SHOW_SOURCE = False
 
 # رقم واتساب المعلم بالصيغة الدولية، بدون + وبدون مسافات.
 # اتركه فارغًا فيتعطل زر "اسأل المعلم".

@@ -1,13 +1,13 @@
 [project]
 name = "rihla-taallum"
-version = "0.7.3"
+version = "0.7.7"
 description = "رحلة التعلّم"
 requires-python = ">=3.10"
-dependencies = ["flet>=1.0", "flet-audio", "flet-printing==0.3.0"]
+dependencies = ["flet>=1.0", "flet-audio", "flet-printing==0.3.0", "flet-onesignal"]
 
 [tool.flet]
 org = "com.zineb"
-product = "IQRA"
+product = "LearniO"
 company = "Rihla"
 copyright = "Copyright (C) 2026 Hamada"
 
@@ -18,3 +18,10 @@ exclude = ["catalog.sample.json", "README.md"]
 [tool.flet.splash]
 color = "#06185A"
 dark_color = "#06185A"
+
+[tool.flet.android]
+permission."android.permission.POST_NOTIFICATIONS" = true
+
+
+[tool.flet.android.signing]
+keystore = "release-key.jks"

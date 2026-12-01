@@ -5,6 +5,23 @@ import flet as ft
 from app import App
 from config import APP_NAME, BG
 
+try:
+    import flet_onesignal as fos
+except ImportError:
+    fos = None
+
+
+async def init_onesignal(page: ft.Page) -> None:
+    if fos is None or page.platform != ft.PagePlatform.ANDROID:
+        return
+
+    onesignal = fos.OneSignal(app_id="db9a9e54-4ed3-4d6d-add9-b9a8bdfbb3fa")
+    if onesignal not in page.services:
+        page.services.append(onesignal)
+        page.update()
+
+    await onesignal.notifications.request_permission(fallback_to_settings=True)
+
 
 def setup(page):
     page.title = APP_NAME
@@ -40,6 +57,7 @@ def setup(page):
 
 def main(page: ft.Page):
     setup(page)
+    page.run_task(init_onesignal, page)
     app = App(page)
     app.go_intro()
 
