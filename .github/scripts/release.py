@@ -44,7 +44,7 @@ def fail(msg):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("version", help="الرقم الجديد مثل 0.7.4")
+    ap.add_argument("version", help="الرقم الجديد مثل 0.7.5")
     ap.add_argument("notes", help="ما الجديد (يظهر للمستخدم في إشعار التحديث)")
     ap.add_argument("--push", action="store_true", help="commit ثم push (يبدأ البناء السحابي)")
     ap.add_argument("--any-remote", action="store_true", help="لا تتحقق أن المستودع rihla-app")

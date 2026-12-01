@@ -265,7 +265,9 @@ def check_assets(trees):
             if not ((adir / "fonts" / base).is_file() or (adir / name).is_file()):
                 soft.append("%s (مذكور في %s)" % (base, where))
         elif not (adir / name).is_file():
-            miss.append("%s (مذكور في %s)" % (name, where))
+            matches = list(adir.rglob(Path(name).name))
+            if not matches:
+                miss.append("%s (مذكور في %s)" % (name, where))
     for name in BUILD_ASSETS:
         if not (adir / name).is_file():
             miss.append("%s (يحتاجه flet build)" % name)

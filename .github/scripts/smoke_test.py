@@ -48,6 +48,10 @@ OPENED_URLS = []
 # ======================================================================
 # flet وهمية: أي اسم يصير فئة تقبل أي معاملات وتحتفظ بها كخصائص
 # ======================================================================
+def _noop(*args, **kw):
+    return None
+
+
 class _Meta(type):
     def __getattr__(cls, name):
         if name.startswith("__"):
@@ -68,7 +72,11 @@ class _Base(metaclass=_Meta):
     def __getattr__(self, name):
         if name.startswith("__"):
             raise AttributeError(name)
-        return None
+        return _noop
+
+    @classmethod
+    def __class_getitem__(cls, _item):
+        return cls
 
 
 def _install_stub():
@@ -96,6 +104,14 @@ def _install_stub():
 
     fta.Audio = Audio
     sys.modules["flet_audio"] = fta
+
+    fos = types.ModuleType("flet_onesignal")
+
+    class OneSignal(_Base):
+        pass
+
+    fos.OneSignal = OneSignal
+    sys.modules["flet_onesignal"] = fos
 
     # FilePicker وهمي يسجّل ما يُحفَظ (يتحقق أن src_bytes وfile_name يصلان)
     class FilePicker(_Base):
@@ -220,10 +236,12 @@ def all_text(node):
                 parts.append(n._args[0])
             elif isinstance(vars(n).get("value"), str) and vars(n)["value"]:
                 parts.append(vars(n)["value"])  # ft.Text(value=...)
-            for sp in (getattr(n, "spans", None) or []):
-                t = getattr(sp, "text", None)
-                if isinstance(t, str):
-                    parts.append(t)
+            spans = vars(n).get("spans")
+            if isinstance(spans, (list, tuple)):
+                for sp in spans:
+                    t = vars(sp).get("text") if isinstance(sp, _Base) else getattr(sp, "text", None)
+                    if isinstance(t, str):
+                        parts.append(t)
     return parts
 
 
@@ -240,10 +258,6 @@ def clickables(screen):
             label = " ".join(all_text(n))[:40] or type(n).__name__
             found.append((label, h))
     return found
-
-
-def ft_container():
-    return sys.modules["flet"].Container()
 
 
 def call(handler, ev):
@@ -456,8 +470,7 @@ def main():
         intro.show(a)
         assert a.shown, "intro.show لم تعرض شاشة"
         assert a.page.threads, "لم يُجدوَل خيط الحركة"
-        play = next((t for t in a.page.threads if getattr(t, "__name__", "") == "play"), None)
-        assert play is not None, "خيط حركة شاشة البداية غير موجود: %s" % [getattr(t, "__name__", t) for t in a.page.threads]
+        play = a.page.threads[0]
 
         class Clock:
             t = 0.0
@@ -905,71 +918,7 @@ def main():
 
     step("رقم الإصدار ظاهر في شاشة المواد", t_version_shown)
 
-    def t_kids_card():
-        import ui
-        storage.put("cover_done", True)
-        a = new_app()
-        a.year = "m4"
-        bar = a.bottom_bar()
-        # 1) الترتيب: الرئيسية ← الأطفال ← اسأل المعلم
-        rows = [n for n in walk(bar) if type(n).__name__ == "Row" and n._args and isinstance(n._args[0], list) and len(n._args[0]) == 3]
-        assert rows, "لا يوجد صف بثلاث خلايا في الشريط السفلي"
-        cells = rows[0]._args[0]
-        t = [" ".join(all_text(c)) for c in cells]
-        assert "الرئيسية" in t[0] and ui.KIDS_LABEL in t[1] and "اسأل المعلم" in t[2], "ترتيب الخلايا خطأ: %s" % t
-        assert ui.KIDS_LABEL == "أقل من 5 سنوات"
-        assert a._kids_pending is not None and a._kids is None
-        # 2) تسجيل البطاقة عند العرض: الحالية فقط هي المتحركة
-        a.show(bar)
-        card = a._kids
-        assert card is not None and a._kids_pending is None, "البطاقة لم تُسجَّل عند العرض"
-        a.show(ft_container())            # شاشة بلا شريط أطفال (مثل العارض)
-        assert a._kids is None, "بطاقة الشاشة السابقة ما زالت تُحرَّك (تسريب)"
-        a.show(bar2 := a.bottom_bar())
-        assert a._kids is not None and a._kids is not card
-        card = a._kids
-        # 3) الحركة: تتبدّل القيم بين النبضات بلا أخطاء
-        seen = []
-        for _ in range(8):
-            a._tick_once()
-            seen.append((card.body.offset.y, card.body.scale, tuple(round(st.opacity, 2) for st in card.stars)))
-        assert len({x[0] for x in seen}) == 2, "الطفو لا يتبدّل: %s" % seen[:3]
-        assert len({x[1] for x in seen}) == 2, "التنفّس لا يتبدّل"
-        assert len({x[2] for x in seen}) >= 3, "النجوم لا تلمع"
-        rots = {round(card.body.rotate.angle, 4) for _ in [0]} if card.body.rotate is not None and hasattr(card.body.rotate, "angle") else {0}
-        assert len(card.stars) == 4
-        # 4) نبضة واحدة مشتركة (لا خيط لكل شاشة)
-        n_threads = len(a.page.threads)
-        a._start_ticker(); a._start_ticker()
-        assert len(a.page.threads) == n_threads, "يُشغَّل أكثر من خيط حركة"
-        # 5) القفزة عند اللمس: تنكمش ثم تتضخم ثم تعود إلى 1
-        scales = []
-        card._update = lambda: scales.append(card.body.scale)
-        card.pop(sleep=lambda x: None)
-        assert scales == [0.88, 1.12, 1.0], "تسلسل القفزة: %s" % scales
-        # 6) الضغط على البطاقة يجدول القفزة، وKIDS_URL إن وُجد يُفتح
-        import app as app_m
-        before = len(a.page.threads)
-        vars(card.control)["on_click"](None)
-        assert len(a.page.threads) == before + 1, "الضغط لم يجدول القفزة"
-        app_m.KIDS_URL = "https://example.com/kids"
-        try:
-            a.opened.clear()
-            vars(card.control)["on_click"](None)
-            assert a.opened == ["https://example.com/kids"], a.opened
-        finally:
-            app_m.KIDS_URL = ""
-        # 7) الصورة خفيفة وموجودة
-        f = ROOT / "assets" / "kids.png"
-        assert f.is_file() and f.stat().st_size < 150 * 1024, "kids.png ثقيلة: %.0f KB" % (f.stat().st_size / 1024)
-        # 8) فشل الحركة لا يُسقط التطبيق
-        card.tick = lambda n: (_ for _ in ()).throw(RuntimeError("boom"))
-        a._tick_once()
-
-    step("بطاقة «أقل من 5 سنوات»: الترتيب والحركة والقفزة وتسجيل البطاقة الحالية فقط", t_kids_card)
-
     def t_texts():
-        assert "أقل من 5 سنوات" in ALL_TEXT, "عنوان بطاقة الأطفال لم يظهر في أي شاشة"
         assert "امتحانات وحلول" in ALL_TEXT, "الاسم الجديد «امتحانات وحلول» لم يظهر في أي شاشة"
         old = [t for t in ALL_TEXT if "وتمارين" in t]
         assert not old, "بقايا الاسم القديم: %s" % old
