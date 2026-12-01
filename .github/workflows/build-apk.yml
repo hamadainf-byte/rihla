@@ -44,8 +44,7 @@ jobs:
       - name: بناء الـ APK
         # «yes |» يجيب تلقائيًا على سؤال تثبيت Flutter (لا يوجد من يكتب y على الخادم)
         run: |
-          yes | flet build apk --product "IQRA" --org "com.zineb" --project "rihla-taallum" --split-per-abi -v
-
+          yes | flet build apk --product "LearniO" --org "com.zineb" --project "rihla-taallum" --split-per-abi --build-number "$BUILD_NUM" -v
       - name: أحجام الملفات الناتجة
         run: ls -lh build/apk
 
